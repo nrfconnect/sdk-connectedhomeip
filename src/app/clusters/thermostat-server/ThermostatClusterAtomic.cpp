@@ -88,10 +88,6 @@ ScopedNodeId GetSourceScopedNodeId(CommandHandler * commandObj)
     {
         sourceNodeId = sessionHandle->AsSecureSession()->GetPeer();
     }
-    else if (sessionHandle->IsGroupSession())
-    {
-        sourceNodeId = sessionHandle->AsIncomingGroupSession()->GetPeer();
-    }
     return sourceNodeId;
 }
 
@@ -273,6 +269,10 @@ bool ThermostatAttrAccess::InAtomicWrite(
     {
         return false;
     }
+    if (GetAtomicWriteOriginatorScopedNodeId(endpoint) != GetSourceScopedNodeId(commandObj))
+    {
+        return false;
+    }
     if (atomicWriteSession.attributeIds.AllocatedSize() == 0 ||
         atomicWriteSession.attributeIds.AllocatedSize() != attributeStatuses.AllocatedSize())
     {
@@ -445,7 +445,15 @@ void ThermostatAttrAccess::BeginAtomicWrite(CommandHandler * commandObj, const C
         {
         case Presets::Id:
         case Schedules::Id:
-            statusCode = InAtomicWrite(endpoint, MakeOptional(attributeStatus.attributeID)) ? Status::Busy : Status::Success;
+            if (InAtomicWrite(endpoint, MakeOptional(attributeStatus.attributeID)))
+            {
+                statusCode = Status::Busy;
+            }
+            else if (InAtomicWrite(endpoint, NullOptional))
+            {
+                // Only one Atomic Write State is supported, and it belongs to another client.
+                statusCode = Status::ResourceExhausted;
+            }
             break;
         default:
             statusCode = Status::InvalidCommand;
@@ -591,7 +599,7 @@ void ThermostatAttrAccess::RollbackAtomicWrite(CommandHandler * commandObj, cons
 
     if (!InAtomicWrite(endpoint, commandObj, attributeStatuses))
     {
-        // There's no open atomic write
+        // This client has no open atomic write for these attributes
         commandObj->AddStatus(commandPath, Status::InvalidInState);
         return;
     }
@@ -615,6 +623,13 @@ void MatterThermostatClusterServerShutdownCallback(EndpointId endpoint)
 bool emberAfThermostatClusterAtomicRequestCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
                                                    const Clusters::Thermostat::Commands::AtomicRequest::DecodableType & commandData)
 {
+    // Only a CASE session provides both an accessing fabric and a valid Atomic Writer ID.
+    if (commandObj->GetSubjectDescriptor().authMode != Access::AuthMode::kCase)
+    {
+        commandObj->AddStatus(commandPath, Status::InvalidCommand);
+        return true;
+    }
+
     auto & requestType = commandData.requestType;
 
     switch (requestType)

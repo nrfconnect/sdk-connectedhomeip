@@ -45,6 +45,9 @@ if CHIP_WIFI
 config NRF_WIFI_LOW_POWER
 	default y
 
+config NRF71_WIFI_LOW_POWER_SUPPORT
+	default y
+
 endif # CHIP_WIFI
 
 

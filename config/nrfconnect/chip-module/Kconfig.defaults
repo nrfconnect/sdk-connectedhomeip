@@ -69,6 +69,10 @@ config NRF_WIFI_DATA_HEAP_SIZE
     default 42384 if BUILD_WITH_TFM
     default 50576
 
+config NRF71_WIFI_DATA_HEAP_SIZE
+    default 42384 if BUILD_WITH_TFM
+    default 50576
+
 endif # CHIP_WIFI
 
 config HEAP_MEM_POOL_IGNORE_MIN
@@ -342,20 +346,39 @@ config WIFI_NM_WPA_SUPPLICANT_NO_DEBUG
 config NRF70_LOG_VERBOSE
     default n
 
+config NRF71_WIFI_LOG_VERBOSE
+    default n
+
 choice WIFI_NRF70_LOG_LEVEL_CHOICE
     default WIFI_NRF70_LOG_LEVEL_OFF
+endchoice
+
+choice NRF71_WIFI_LOG_LEVEL_CHOICE
+    default NRF71_WIFI_LOG_LEVEL_OFF
 endchoice
 
 config NRF_WIFI_LOW_POWER
     default n
 
+config NRF71_WIFI_LOW_POWER_SUPPORT
+    default n
+
 config NRF70_RX_NUM_BUFS
+    default 16
+
+config NRF71_WIFI_RX_NUM_BUFS
     default 16
 
 config NRF70_MAX_TX_TOKENS
     default 10
 
+config NRF71_WIFI_MAX_TX_TOKENS
+    default 10
+
 config NRF70_MAX_TX_AGGREGATION
+    default 1
+
+config NRF71_WIFI_MAX_TX_AGGREGATION
     default 1
 
 # it saves 25kB of FLASH
